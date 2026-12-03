@@ -1,0 +1,10 @@
+# Respaldo historico local (v1.0)
+archivo_original/
+
+# Archivos temporales de Office y sistema
+~$*.docx
+~$*.xlsx
+*.tmp
+.DS_Store
+Thumbs.db
+desktop.ini

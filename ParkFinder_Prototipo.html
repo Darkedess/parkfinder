@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ParkFinder — Prototipo Interactivo (App Móvil + Portal B2B)</title>
+<style>
+  :root {
+    --navy: #0F2A4A;
+    --navy-dark: #091B30;
+    --blue: #1D6FA5;
+    --blue-light: #EFF6FF;
+    --green: #16A34A;
+    --green-bg: #DCFCE7;
+    --amber: #D97706;
+    --amber-bg: #FEF3C7;
+    --red: #DC2626;
+    --red-bg: #FEE2E2;
+    --slate: #475569;
+    --muted: #64748B;
+    --border: #E2E8F0;
+    --bg: #F1F5F9;
+    --white: #FFFFFF;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif; }
+  body { background: var(--bg); color: #0F172A; min-height: 100vh; display: flex; flex-direction: column; }
+
+  /* Top Portfolio Bar */
+  .topbar {
+    background: var(--white);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 1px 3px rgba(15,42,74,0.06);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-title { font-weight: 800; font-size: 20px; color: var(--navy); letter-spacing: -0.4px; }
+  .brand-title span { color: var(--green); }
+  .brand-badge {
+    font-size: 11px; font-weight: 700; color: var(--blue); background: var(--blue-light);
+    padding: 3px 8px; border-radius: 999px; border: 1px solid #BFDBFE;
+  }
+  .mode-switch {
+    display: flex; background: #E2E8F0; padding: 4px; border-radius: 12px; gap: 4px;
+  }
+  .mode-btn {
+    border: none; background: transparent; padding: 8px 16px; border-radius: 9px;
+    font-weight: 700; font-size: 13px; color: var(--slate); cursor: pointer; transition: all 0.2s;
+  }
+  .mode-btn.active {
+    background: var(--navy); color: var(--white); box-shadow: 0 2px 6px rgba(15,42,74,0.22);
+  }
+  .live-pill {
+    display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--green);
+    background: var(--green-bg); padding: 5px 12px; border-radius: 999px;
+  }
+  .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulse 1.6s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(1.25); } }
+
+  /* Stage */
+  .stage { flex: 1; padding: 24px; display: flex; justify-content: center; align-items: flex-start; }
+
+  /* ==================== MOBILE FRAME ==================== */
+  .mobile-wrapper { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; justify-content: center; max-width: 1060px; width: 100%; }
+  .phone-frame {
+    width: 390px; height: 780px; background: var(--white); border-radius: 42px;
+    border: 10px solid #0F172A; box-shadow: 0 24px 60px rgba(15,42,74,0.22);
+    display: flex; flex-direction: column; overflow: hidden; position: relative;
+  }
+  .phone-notch {
+    height: 28px; background: var(--navy); color: var(--white); font-size: 11px; font-weight: 600;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 20px; flex-shrink: 0;
+  }
+  .phone-screen { flex: 1; overflow-y: auto; background: #F8FAFC; position: relative; }
+  .phone-nav {
+    height: 62px; background: var(--white); border-top: 1px solid var(--border);
+    display: grid; grid-template-columns: repeat(3, 1fr); flex-shrink: 0;
+  }
+  .nav-item {
+    border: none; background: none; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 3px; font-size: 11px; font-weight: 600; color: var(--muted); cursor: pointer;
+  }
+  .nav-item.active { color: var(--navy); }
+  .nav-item svg { width: 20px; height: 20px; }
+
+  /* Guide side card */
+  .side-guide {
+    flex: 1; min-width: 300px; max-width: 440px; background: var(--white); border-radius: 16px;
+    border: 1px solid var(--border); padding: 22px; box-shadow: 0 4px 16px rgba(15,42,74,0.05);
+  }
+  .side-guide h3 { color: var(--navy); font-size: 17px; margin-bottom: 10px; }
+  .side-guide p { font-size: 13.5px; color: var(--slate); line-height: 1.55; margin-bottom: 14px; }
+  .guide-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .guide-list li {
+    font-size: 13px; color: #1E293B; background: #F8FAFC; border: 1px solid var(--border);
+    padding: 10px 12px; border-radius: 10px; display: flex; gap: 10px; align-items: flex-start;
+  }
+  .step-num {
+    width: 22px; height: 22px; border-radius: 50%; background: var(--navy); color: white;
+    font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+
+  /* Mobile Header & Search */
+  .m-header {
+    background: var(--navy); color: white; padding: 14px 16px 18px;
+  }
+  .m-header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .m-loc { font-size: 12px; color: #CBD5E1; display: flex; align-items: center; gap: 4px; }
+  .m-search {
+    width: 100%; background: white; border-radius: 12px; padding: 10px 12px;
+    display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px;
+  }
+  .m-search input { border: none; outline: none; width: 100%; font-size: 13px; color: #0F172A; }
+
+  /* Interactive Santo Domingo Map */
+  .sd-map {
+    height: 235px; background: #E2ECE9; position: relative; overflow: hidden;
+    border-bottom: 1px solid var(--border);
+  }
+  .sd-map svg { width: 100%; height: 100%; display: block; }
+  .map-pin {
+    position: absolute; transform: translate(-50%, -100%); cursor: pointer;
+    padding: 5px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; color: white;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.22); border: 2px solid white; transition: transform 0.15s;
+    display: flex; align-items: center; gap: 4px; white-space: nowrap;
+  }
+  .map-pin:hover { transform: translate(-50%, -108%) scale(1.06); z-index: 10; }
+  .pin-green { background: var(--green); }
+  .pin-amber { background: var(--amber); }
+  .pin-red { background: var(--red); }
+
+  /* Filters */
+  .chips { display: flex; gap: 6px; padding: 10px 14px; overflow-x: auto; background: white; border-bottom: 1px solid var(--border); }
+  .chip {
+    padding: 5px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+    border: 1px solid var(--border); background: white; color: var(--slate); cursor: pointer; white-space: nowrap;
+  }
+  .chip.active { background: var(--navy); color: white; border-color: var(--navy); }
+
+  /* Cards */
+  .list-pad { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+  .lot-card {
+    background: white; border-radius: 14px; border: 1px solid var(--border); padding: 12px;
+    cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .lot-card:hover { border-color: var(--blue); box-shadow: 0 4px 12px rgba(29,111,165,0.1); }
+  .lot-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .lot-name { font-size: 14px; font-weight: 800; color: var(--navy); }
+  .lot-sector { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .lot-price { font-size: 13px; font-weight: 800; color: var(--blue); white-space: nowrap; }
+  .lot-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .badge {
+    font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 6px;
+  }
+  .b-green { background: var(--green-bg); color: #166534; }
+  .b-amber { background: var(--amber-bg); color: #92400E; }
+  .b-red { background: var(--red-bg); color: #991B1B; }
+  .b-blue { background: var(--blue-light); color: var(--navy); }
+
+  /* Subviews inside phone */
+  .sub-header {
+    background: white; padding: 12px 14px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 20;
+  }
+  .back-btn {
+    border: none; background: #F1F5F9; width: 32px; height: 32px; border-radius: 10px;
+    font-size: 16px; font-weight: 800; color: var(--navy); cursor: pointer;
+  }
+  .sub-title { font-size: 15px; font-weight: 800; color: var(--navy); }
+  .detail-pad { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat-box { background: white; border: 1px solid var(--border); border-radius: 12px; padding: 10px; text-align: center; }
+  .stat-val { font-size: 20px; font-weight: 800; color: var(--navy); }
+  .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .form-group { background: white; border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+  .form-group label { display: block; font-size: 11.5px; font-weight: 700; color: var(--slate); margin-bottom: 6px; }
+  .form-group select, .form-group input {
+    width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid #CBD5E1; font-size: 13px; color: #0F172A;
+  }
+  .btn-primary {
+    width: 100%; background: var(--navy); color: white; border: none; padding: 13px;
+    border-radius: 12px; font-size: 14px; font-weight: 800; cursor: pointer; transition: background 0.15s;
+  }
+  .btn-primary:hover { background: var(--blue); }
+  .btn-primary:disabled { background: #94A3B8; cursor: not-allowed; }
+  .btn-secondary {
+    width: 100%; background: white; color: var(--navy); border: 1.5px solid var(--border); padding: 11px;
+    border-radius: 12px; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .btn-danger {
+    width: 100%; background: var(--red-bg); color: var(--red); border: 1px solid #FECACA; padding: 11px;
+    border-radius: 12px; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+
+  .card-opt {
+    display: flex; align-items: center; justify-content: space-between; padding: 11px 12px;
+    border: 1.5px solid var(--border); border-radius: 10px; margin-bottom: 8px; cursor: pointer; background: white;
+  }
+  .card-opt.selected { border-color: var(--blue); background: var(--blue-light); }
+
+  .qr-box {
+    background: white; border: 1px solid var(--border); border-radius: 16px; padding: 18px;
+    text-align: center;
+  }
+  .qr-code-svg { margin: 10px auto; display: block; }
+
+  /* ==================== B2B PORTAL ==================== */
+  .b2b-wrapper { width: 100%; max-width: 1180px; display: flex; flex-direction: column; gap: 18px; }
+  .b2b-head {
+    background: var(--navy); color: white; border-radius: 16px; padding: 20px 24px;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+  }
+  .b2b-head h2 { font-size: 20px; font-weight: 800; }
+  .b2b-head p { font-size: 13px; color: #CBD5E1; margin-top: 3px; }
+  .b2b-controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .b2b-select {
+    padding: 9px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.25);
+    background: rgba(255,255,255,0.12); color: white; font-weight: 700; font-size: 13px;
+  }
+  .b2b-select option { color: #0F172A; }
+  .sim-btn {
+    border: none; background: var(--green); color: white; padding: 9px 14px; border-radius: 10px;
+    font-weight: 700; font-size: 12.5px; cursor: pointer;
+  }
+  .sim-btn.out { background: #334155; }
+
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+  .kpi-card {
+    background: white; border-radius: 14px; border: 1px solid var(--border); padding: 16px 18px;
+  }
+  .kpi-lbl { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+  .kpi-val { font-size: 26px; font-weight: 800; color: var(--navy); margin-top: 6px; }
+  .kpi-sub { font-size: 12px; color: var(--green); font-weight: 600; margin-top: 4px; }
+
+  .b2b-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; }
+  @media (max-width: 900px) { .b2b-grid { grid-template-columns: 1fr; } }
+  .panel {
+    background: white; border-radius: 14px; border: 1px solid var(--border); padding: 18px;
+  }
+  .panel h3 { font-size: 15px; font-weight: 800; color: var(--navy); margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+
+  .b2b-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .b2b-table th { text-align: left; font-size: 11.5px; color: var(--muted); padding: 8px; border-bottom: 2px solid var(--border); }
+  .b2b-table td { padding: 10px 8px; border-bottom: 1px solid #F1F5F9; vertical-align: middle; }
+  .qr-act-btn {
+    border: none; padding: 6px 10px; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+  }
+  .qr-in { background: var(--navy); color: white; }
+  .qr-out { background: var(--amber-bg); color: #92400E; }
+
+  .bar-chart { display: flex; align-items: flex-end; gap: 10px; height: 170px; padding-top: 16px; }
+  .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+  .bar-fill { width: 100%; border-radius: 6px 6px 0 0; background: var(--blue); transition: height 0.3s; min-height: 8px; }
+  .bar-fill.peak { background: var(--navy); }
+  .bar-lbl { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .bar-pct { font-size: 10.5px; font-weight: 700; color: var(--navy); }
+
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; background: var(--navy); color: white;
+    padding: 12px 18px; border-radius: 12px; font-size: 13px; font-weight: 600;
+    box-shadow: 0 10px 25px rgba(15,42,74,0.3); opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 999;
+  }
+  .toast.show { opacity: 1; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- TOP PORTFOLIO BAR -->
+<header class="topbar">
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 80 88">
+      <path d="M40 4 C21.2 4 6 19.2 6 38 C6 61.5 36 83 40 86 C44 83 74 61.5 74 38 C74 19.2 58.8 4 40 4 Z" fill="#0F2A4A"/>
+      <path d="M30 20 H43 C50.5 20 55 24.5 55 31.5 C55 38.5 50.5 43 43 43 H37 V54 H30 Z M37 26.5 V36.5 H42.5 C46 36.5 48 34.6 48 31.5 C48 28.4 46 26.5 42.5 26.5 Z" fill="#FFFFFF"/>
+      <circle cx="63" cy="18" r="9" fill="#FFFFFF"/>
+      <circle cx="63" cy="18" r="6" fill="#16A34A"/>
+    </svg>
+    <div class="brand-title">Park<span>Finder</span></div>
+    <span class="brand-badge">Prototipo Interactivo v2.0</span>
+  </div>
+
+  <div class="mode-switch">
+    <button class="mode-btn active" id="btnModeMobile" onclick="switchMode('mobile')">App Móvil (Conductores)</button>
+    <button class="mode-btn" id="btnModeB2B" onclick="switchMode('b2b')">Portal Web (Establecimientos)</button>
+  </div>
+
+  <div class="live-pill"><span class="live-dot"></span> Edge OpenCV/YOLO · &lt; 2s</div>
+</header>
+
+<main class="stage">
+
+  <!-- ==================== VIEW 1: MOBILE APP ==================== -->
+  <section id="viewMobile" class="mobile-wrapper">
+    <div class="phone-frame">
+      <div class="phone-notch">
+        <span>2:15 PM</span>
+        <span>Santo Domingo · 5G</span>
+      </div>
+
+      <div class="phone-screen" id="phoneScreen">
+        <!-- Rendered dynamically by JS -->
+      </div>
+
+      <nav class="phone-nav">
+        <button class="nav-item active" id="navExplore" onclick="openMobileTab('explore')">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-10a6 6 0 1112 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.5"/></svg>
+          Explorar
+        </button>
+        <button class="nav-item" id="navRes" onclick="openMobileTab('reservations')">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          Reservas
+        </button>
+        <button class="nav-item" id="navProfile" onclick="openMobileTab('profile')">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+          Perfil
+        </button>
+      </nav>
+    </div>
+
+    <aside class="side-guide">
+      <h3>Guía de Prueba Interactiva</h3>
+      <p>Este prototipo conecta en tiempo real la <strong>App Móvil de Conductores</strong> con el <strong>Portal Web de Establecimientos</strong>. Prueba el flujo completo:</p>
+      <ul class="guide-list">
+        <li><span class="step-num">1</span><div><strong>Explora el Polígono Central:</strong> Haz clic en cualquier pin verde/ámbar del mapa de Santo Domingo o en una tarjeta para ver cupos en tiempo real.</div></li>
+        <li><span class="step-num">2</span><div><strong>Reserva con pago en RD$:</strong> Elige horario y duración, selecciona una tarjeta tokenizada (Azul/CardNET) y confirma tu reserva.</div></li>
+        <li><span class="step-num">3</span><div><strong>Obtén tu Código QR:</strong> Se genera un código QR único para la Zona Reservada y se descuenta el cupo automáticamente.</div></li>
+        <li><span class="step-num">4</span><div><strong>Valídalo en el Portal B2B:</strong> Cambia arriba a <em>Portal Web (Establecimientos)</em> para ver tu reserva en vivo y ejecutar el <strong>Check-in QR</strong> en garita.</div></li>
+      </ul>
+    </aside>
+  </section>
+
+  <!-- ==================== VIEW 2: B2B PORTAL ==================== -->
+  <section id="viewB2B" class="b2b-wrapper hidden">
+    <div class="b2b-head">
+      <div>
+        <h2 id="b2bLotTitle">Plaza Naco Central — Panel de Monitoreo</h2>
+        <p>Conteo automatizado OpenCV/YOLOv8 · Zona Reservada QR (15–20 espacios) · Plan Pro</p>
+      </div>
+      <div class="b2b-controls">
+        <select id="b2bLotSelector" class="b2b-select" onchange="renderB2B()"></select>
+        <button class="sim-btn" onclick="simEdgeEvent(1)">+ Simular Entrada (Cámara)</button>
+        <button class="sim-btn out" onclick="simEdgeEvent(-1)">- Simular Salida</button>
+      </div>
+    </div>
+
+    <div class="kpi-grid" id="b2bKpis"></div>
+
+    <div class="b2b-grid">
+      <div class="panel">
+        <h3>
+          <span>Reservas Activas y Validador QR en Garita</span>
+          <span class="badge b-blue">Sincronizado con App</span>
+        </h3>
+        <table class="b2b-table">
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Conductor / Placa</th>
+              <th>Horario</th>
+              <th>Monto</th>
+              <th>Estado</th>
+              <th>Acción Garita</th>
+            </tr>
+          </thead>
+          <tbody id="b2bResTable"></tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <h3>
+          <span>Ocupación Histórica por Hora (Hoy)</span>
+          <span class="badge b-amber">Pico: 12 PM – 6 PM</span>
+        </h3>
+        <div class="bar-chart" id="b2bChart"></div>
+        <div style="margin-top:14px; padding:10px 12px; background:#F8FAFC; border:1px solid var(--border); border-radius:10px; font-size:12px; color:var(--slate);">
+          <strong>Estado Nodo Edge:</strong> Cámaras IP Entrada/Salida activas · Visión nocturna IR lista · Precisión auditada <strong>98.2%</strong> · Latencia promedio <strong>1.8 s</strong>.
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script>
+  // Shared live state between Mobile App and B2B Portal
+  const lots = [
+    {
+      id: 'naco', name: 'Plaza Naco Central', sector: 'Naco · Av. Tiradentes',
+      capacity: 160, occupied: 126, qrTotal: 15, qrFree: 8, price: 150,
+      walk: '3 min a pie', rating: '4.8', security: 'Cámaras IR + Vigilancia 24/7',
+      x: 56, y: 42, hours: [42, 58, 82, 91, 86, 74, 52]
+    },
+    {
+      id: 'piantini', name: 'Centro Médico Piantini', sector: 'Piantini · Av. Gustavo Mejía Ricart',
+      capacity: 140, occupied: 129, qrTotal: 20, qrFree: 4, price: 180,
+      walk: '2 min a pie', rating: '4.9', security: 'Vigilancia 24/7 + Techado',
+      x: 34, y: 54, hours: [65, 88, 95, 92, 80, 62, 40]
+    },
+    {
+      id: 'bellavista', name: 'Supermercado Bella Vista', sector: 'Bella Vista · Av. Sarasota',
+      capacity: 180, occupied: 128, qrTotal: 20, qrFree: 14, price: 120,
+      walk: '4 min a pie', rating: '4.7', security: 'Cámaras 24/7 + Techado',
+      x: 24, y: 78, hours: [35, 52, 74, 79, 85, 76, 48]
+    },
+    {
+      id: 'churchill', name: 'Torre Empresarial Churchill', sector: 'Piantini · Av. Winston Churchill',
+      capacity: 120, occupied: 118, qrTotal: 15, qrFree: 0, price: 200,
+      walk: '1 min a pie', rating: '4.6', security: 'Control Barrera + Cámaras IR',
+      x: 42, y: 30, hours: [78, 96, 98, 95, 88, 50, 25]
+    }
+  ];
+
+  let reservations = [
+    { id: 'PF-8421', lotId: 'naco', user: 'Carlos Méndez', plate: 'A894210', time: '2:00 PM – 4:00 PM', amount: 150, status: 'Confirmada' },
+    { id: 'PF-8419', lotId: 'naco', user: 'Laura Jiménez', plate: 'G512098', time: '1:30 PM – 3:30 PM', amount: 150, status: 'En curso' },
+    { id: 'PF-8415', lotId: 'piantini', user: 'Miguel Santos', plate: 'A771204', time: '2:30 PM – 5:30 PM', amount: 180, status: 'Confirmada' }
+  ];
+
+  let currentMode = 'mobile';
+  let mobileTab = 'explore';
+  let mobileStep = 'list'; // list | detail | pay | qr
+  let selectedLotId = null;
+  let selectedFilter = 'all';
+  let searchQuery = '';
+  let selectedCard = 'visa';
+  let bookingDuration = 2;
+  let bookingStart = '3:00 PM';
+  let activeQrRes = null;
+  let isPremium = false;
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2800);
+  }
+
+  function switchMode(mode) {
+    currentMode = mode;
+    document.getElementById('btnModeMobile').classList.toggle('active', mode === 'mobile');
+    document.getElementById('btnModeB2B').classList.toggle('active', mode === 'b2b');
+    document.getElementById('viewMobile').classList.toggle('hidden', mode !== 'mobile');
+    document.getElementById('viewB2B').classList.toggle('hidden', mode !== 'b2b');
+    if (mode === 'b2b') renderB2B();
+    else renderMobile();
+  }
+
+  function openMobileTab(tab) {
+    mobileTab = tab;
+    mobileStep = 'list';
+    document.getElementById('navExplore').classList.toggle('active', tab === 'explore');
+    document.getElementById('navRes').classList.toggle('active', tab === 'reservations');
+    document.getElementById('navProfile').classList.toggle('active', tab === 'profile');
+    renderMobile();
+  }
+
+  function getFree(lot) { return Math.max(0, lot.capacity - lot.occupied); }
+  function getStatusClass(lot) {
+    const free = getFree(lot);
+    if (lot.qrFree === 0 || free <= 3) return { pin: 'pin-red', badge: 'b-red', label: 'Lleno' };
+    if (free <= 15) return { pin: 'pin-amber', badge: 'b-amber', label: `${free} libres` };
+    return { pin: 'pin-green', badge: 'b-green', label: `${free} libres` };
+  }
+
+  function renderMobile() {
+    const screen = document.getElementById('phoneScreen');
+    if (mobileTab === 'explore') {
+      if (mobileStep === 'list') renderExploreList(screen);
+      else if (mobileStep === 'detail') renderLotDetail(screen);
+      else if (mobileStep === 'pay') renderPayment(screen);
+      else if (mobileStep === 'qr') renderQrConfirm(screen);
+    } else if (mobileTab === 'reservations') {
+      renderMyReservations(screen);
+    } else {
+      renderProfile(screen);
+    }
+  }
+
+  function renderExploreList(screen) {
+    const filtered = lots.filter(l => {
+      const matchText = (l.name + ' ' + l.sector).toLowerCase().includes(searchQuery.toLowerCase());
+      if (!matchText) return false;
+      if (selectedFilter === 'free') return l.qrFree > 0;
+      if (selectedFilter === 'cheap') return l.price <= 150;
+      if (selectedFilter === 'techado') return l.security.toLowerCase().includes('techado');
+      return true;
+    });
+
+    const pinsHtml = lots.map(l => {
+      const st = getStatusClass(l);
+      return `<div class="map-pin ${st.pin}" style="left:${l.x}%; top:${l.y}%;" onclick="openLot('${l.id}')">
+        <span>P</span> ${st.label}
+      </div>`;
+    }).join('');
+
+    const cardsHtml = filtered.map(l => {
+      const st = getStatusClass(l);
+      return `<div class="lot-card" onclick="openLot('${l.id}')">
+        <div class="lot-top">
+          <div>
+            <div class="lot-name">${l.name}</div>
+            <div class="lot-sector">${l.sector} · ${l.walk}</div>
+          </div>
+          <div class="lot-price">RD$${l.price}</div>
+        </div>
+        <div class="lot-badges">
+          <span class="badge ${st.badge}">${getFree(l)} espacios libres</span>
+          <span class="badge b-blue">Zona QR: ${l.qrFree}/${l.qrTotal}</span>
+          <span class="badge" style="background:#F1F5F9;color:#334155;">★ ${l.rating} · Seguridad</span>
+        </div>
+      </div>`;
+    }).join('');
+
+    screen.innerHTML = `
+      <div class="m-header">
+        <div class="m-header-top">
+          <div class="m-loc">📍 Polígono Central, Santo Domingo</div>
+          <span style="font-size:11px;font-weight:700;color:#4ADE80;">En vivo</span>
+        </div>
+        <div class="m-search">
+          <span>🔍</span>
+          <input type="text" placeholder="Buscar plaza, clínica o avenida..." value="${searchQuery}" oninput="searchQuery=this.value; renderMobile();" />
+        </div>
+      </div>
+
+      <div class="sd-map">
+        <svg viewBox="0 0 380 235" preserveAspectRatio="none">
+          <rect width="380" height="235" fill="#E6EFEA"/>
+          <rect x="260" y="150" width="90" height="65" rx="10" fill="#CDE5D5"/>
+          <text x="275" y="185" font-size="9" fill="#3F6E51" font-weight="700">Parque Mirador</text>
+          <!-- Major Santo Domingo avenues -->
+          <path d="M 0 110 L 380 95" stroke="#FFFFFF" stroke-width="8"/>
+          <text x="195" y="99" font-size="8.5" fill="#64748B" font-weight="700">Av. 27 de Febrero</text>
+          <path d="M 155 0 L 145 235" stroke="#FFFFFF" stroke-width="7"/>
+          <text x="150" y="218" font-size="8" fill="#64748B" font-weight="700">Av. Churchill</text>
+          <path d="M 225 0 L 215 235" stroke="#FFFFFF" stroke-width="6"/>
+          <text x="222" y="24" font-size="8" fill="#64748B" font-weight="700">Av. Lincoln</text>
+          <path d="M 0 165 L 380 155" stroke="#FFFFFF" stroke-width="5"/>
+          <text x="15" y="159" font-size="8" fill="#64748B" font-weight="700">Av. Sarasota</text>
+          <text x="265" y="55" font-size="10" fill="#94A3B8" font-weight="800">NACO</text>
+          <text x="48" y="42" font-size="10" fill="#94A3B8" font-weight="800">PIANTINI</text>
+          <text x="25" y="210" font-size="10" fill="#94A3B8" font-weight="800">BELLA VISTA</text>
+        </svg>
+        ${pinsHtml}
+      </div>
+
+      <div class="chips">
+        <button class="chip ${selectedFilter==='all'?'active':''}" onclick="selectedFilter='all';renderMobile()">Todos</button>
+        <button class="chip ${selectedFilter==='free'?'active':''}" onclick="selectedFilter='free';renderMobile()">Con Zona QR libre</button>
+        <button class="chip ${selectedFilter==='cheap'?'active':''}" onclick="selectedFilter='cheap';renderMobile()">≤ RD$150</button>
+        <button class="chip ${selectedFilter==='techado'?'active':''}" onclick="selectedFilter='techado';renderMobile()">Techado</button>
+      </div>
+
+      <div class="list-pad">
+        ${cardsHtml || '<p style="text-align:center;color:#64748B;font-size:13px;padding:20px;">No hay establecimientos con ese filtro.</p>'}
+      </div>
+    `;
+  }
+
+  function openLot(id) {
+    selectedLotId = id;
+    mobileStep = 'detail';
+    renderMobile();
+  }
+
+  function renderLotDetail(screen) {
+    const lot = lots.find(l => l.id === selectedLotId);
+    const free = getFree(lot);
+    const canReserve = lot.qrFree > 0;
+    const discount = isPremium ? Math.round(lot.price * 0.05) : 0;
+    const finalPrice = lot.price - discount;
+
+    screen.innerHTML = `
+      <div class="sub-header">
+        <button class="back-btn" onclick="mobileStep='list';renderMobile()">←</button>
+        <div class="sub-title">${lot.name}</div>
+      </div>
+      <div class="detail-pad">
+        <div style="background:white;border:1px solid var(--border);border-radius:14px;padding:12px;">
+          <div style="font-size:12px;color:var(--muted);">${lot.sector} · ${lot.walk}</div>
+          <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
+            <span class="badge b-green">🛡️ ${lot.security}</span>
+            <span class="badge b-blue">★ ${lot.rating} (Verificado)</span>
+          </div>
+        </div>
+
+        <div class="stat-row">
+          <div class="stat-box">
+            <div class="stat-val" style="color:${free>10?'var(--green)':'var(--amber)'}">${free} / ${lot.capacity}</div>
+            <div class="stat-lbl">Espacios libres (En vivo)</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-val" style="color:${canReserve?'var(--blue)':'var(--red)'}">${lot.qrFree} / ${lot.qrTotal}</div>
+            <div class="stat-lbl">Cupos Zona Reservada QR</div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Hora de llegada estimada</label>
+          <select onchange="bookingStart=this.value">
+            <option ${bookingStart==='2:30 PM'?'selected':''}>2:30 PM</option>
+            <option ${bookingStart==='3:00 PM'?'selected':''}>3:00 PM</option>
+            <option ${bookingStart==='4:00 PM'?'selected':''}>4:00 PM</option>
+            <option ${bookingStart==='5:00 PM'?'selected':''}>5:00 PM</option>
+          </select>
+          <label style="margin-top:10px;">Duración estimada</label>
+          <select onchange="bookingDuration=Number(this.value)">
+            <option value="1" ${bookingDuration===1?'selected':''}>1 hora</option>
+            <option value="2" ${bookingDuration===2?'selected':''}>2 horas</option>
+            <option value="3" ${bookingDuration===3?'selected':''}>3 horas</option>
+          </select>
+        </div>
+
+        <div style="background:var(--blue-light);border:1px solid #BFDBFE;border-radius:12px;padding:12px;font-size:12.5px;color:var(--navy);">
+          <div style="display:flex;justify-content:space-between;font-weight:800;font-size:14px;">
+            <span>Tarifa única de reserva garantizada</span>
+            <span>RD$${finalPrice}</span>
+          </div>
+          ${isPremium ? `<div style="color:var(--green);font-size:11.5px;margin-top:3px;">✓ Descuento Premium (-RD$${discount}) aplicado</div>` : ''}
+          <div style="color:var(--slate);font-size:11.5px;margin-top:4px;">Cancelación gratis hasta 15 min antes · Tolerancia de llegada 15 min.</div>
+        </div>
+
+        <button class="btn-primary" ${canReserve?'':'disabled'} onclick="mobileStep='pay';renderMobile()">
+          ${canReserve ? `Continuar al pago · RD$${finalPrice}` : 'Zona Reservada Llena (Sin cupo)'}
+        </button>
+        <button class="btn-secondary" onclick="showToast('Abriendo ruta directa en Waze / Google Maps...')">
+          🧭 Abrir ruta en Google Maps / Waze
+        </button>
+      </div>
+    `;
+  }
+
+  function renderPayment(screen) {
+    const lot = lots.find(l => l.id === selectedLotId);
+    const finalPrice = isPremium ? Math.round(lot.price * 0.95) : lot.price;
+
+    screen.innerHTML = `
+      <div class="sub-header">
+        <button class="back-btn" onclick="mobileStep='detail';renderMobile()">←</button>
+        <div class="sub-title">Pago Seguro (RD$)</div>
+      </div>
+      <div class="detail-pad">
+        <div style="background:white;border:1px solid var(--border);border-radius:12px;padding:12px;font-size:13px;">
+          <div style="font-weight:800;color:var(--navy);">${lot.name}</div>
+          <div style="color:var(--muted);margin-top:3px;">Hoy · ${bookingStart} (${bookingDuration}h) · Placa A948215</div>
+          <div style="display:flex;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-weight:800;font-size:15px;color:var(--navy);">
+            <span>Total a pagar</span>
+            <span>RD$${finalPrice}.00</span>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:12px;font-weight:700;color:var(--slate);margin-bottom:8px;">Método de pago tokenizado (Azul / CardNET)</div>
+          <div class="card-opt ${selectedCard==='visa'?'selected':''}" onclick="selectedCard='visa';renderMobile()">
+            <div><strong>Visa</strong> ···· 4821<div style="font-size:11px;color:var(--muted);">Banco Popular Dominicano</div></div>
+            <input type="radio" ${selectedCard==='visa'?'checked':''} />
+          </div>
+          <div class="card-opt ${selectedCard==='mc'?'selected':''}" onclick="selectedCard='mc';renderMobile()">
+            <div><strong>Mastercard</strong> ···· 9034<div style="font-size:11px;color:var(--muted);">Banreservas</div></div>
+            <input type="radio" ${selectedCard==='mc'?'checked':''} />
+          </div>
+        </div>
+
+        <div style="font-size:11px;color:var(--muted);text-align:center;">
+          🔒 Transacción cifrada TLS 1.3 · Cumplimiento PCI-DSS · Ley 172-13 RD
+        </div>
+
+        <button class="btn-primary" onclick="confirmBooking()">
+          Confirmar y Pagar RD$${finalPrice}.00
+        </button>
+      </div>
+    `;
+  }
+
+  function confirmBooking() {
+    const lot = lots.find(l => l.id === selectedLotId);
+    if (lot.qrFree <= 0) return;
+    lot.qrFree -= 1;
+    lot.occupied = Math.min(lot.capacity, lot.occupied + 1);
+    const finalPrice = isPremium ? Math.round(lot.price * 0.95) : lot.price;
+    const newRes = {
+      id: 'PF-' + Math.floor(8500 + Math.random() * 1400),
+      lotId: lot.id,
+      user: 'Jhon Carrasco',
+      plate: 'A948215',
+      time: `${bookingStart} (${bookingDuration}h)`,
+      amount: finalPrice,
+      status: 'Confirmada'
+    };
+    reservations.unshift(newRes);
+    activeQrRes = newRes;
+    mobileStep = 'qr';
+    showToast(`Reserva ${newRes.id} confirmada y sincronizada con el comercio`);
+    renderMobile();
+  }
+
+  function renderQrConfirm(screen) {
+    const r = activeQrRes;
+    const lot = lots.find(l => l.id === r.lotId);
+    screen.innerHTML = `
+      <div class="sub-header">
+        <button class="back-btn" onclick="openMobileTab('explore')">✕</button>
+        <div class="sub-title">Reserva Confirmada</div>
+      </div>
+      <div class="detail-pad">
+        <div class="qr-box">
+          <span class="badge b-green">✓ Pago Aprobado · RD$${r.amount}.00</span>
+          <div style="font-size:16px;font-weight:800;color:var(--navy);margin-top:8px;">${lot.name}</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px;">Hoy · ${r.time} · Placa ${r.plate}</div>
+
+          <svg class="qr-code-svg" width="150" height="150" viewBox="0 0 150 150">
+            <rect width="150" height="150" fill="#FFFFFF"/>
+            <rect x="10" y="10" width="36" height="36" fill="none" stroke="#0F2A4A" stroke-width="6"/>
+            <rect x="20" y="20" width="16" height="16" fill="#0F2A4A"/>
+            <rect x="104" y="10" width="36" height="36" fill="none" stroke="#0F2A4A" stroke-width="6"/>
+            <rect x="114" y="20" width="16" height="16" fill="#0F2A4A"/>
+            <rect x="10" y="104" width="36" height="36" fill="none" stroke="#0F2A4A" stroke-width="6"/>
+            <rect x="20" y="114" width="16" height="16" fill="#0F2A4A"/>
+            <path d="M58 14h10v10H58zM74 14h12v10H74zM58 32h18v10H58zM84 32h10v18H84zM14 58h14v10H14zM36 58h14v18H36zM60 58h20v12H60zM90 58h16v10H90zM116 58h20v14H116zM14 78h16v14H14zM58 80h12v16H58zM78 80h24v12H78zM110 82h14v14H110zM58 106h16v12H58zM82 104h14v18H82zM104 104h18v12H104zM128 104h10v24h-10zM62 126h18v12H62zM92 128h24v10H92z" fill="#0F2A4A"/>
+          </svg>
+
+          <div style="font-size:15px;font-weight:800;letter-spacing:1.2px;color:var(--navy);">${r.id}</div>
+          <p style="font-size:11.5px;color:var(--slate);margin-top:6px;">Muestra este QR al agente de garita para ingresar a la <strong>Zona Reservada ParkFinder</strong>.</p>
+        </div>
+
+        <button class="btn-primary" onclick="switchMode('b2b')">Validar este QR en el Portal B2B →</button>
+        <button class="btn-danger" onclick="cancelReservation('${r.id}')">Cancelar reserva (reembolso 100%)</button>
+      </div>
+    `;
+  }
+
+  function cancelReservation(id) {
+    const r = reservations.find(x => x.id === id);
+    if (!r || r.status === 'Cancelada') return;
+    r.status = 'Cancelada';
+    const lot = lots.find(l => l.id === r.lotId);
+    if (lot) {
+      lot.qrFree = Math.min(lot.qrTotal, lot.qrFree + 1);
+      lot.occupied = Math.max(0, lot.occupied - 1);
+    }
+    showToast(`Reserva ${id} cancelada · Reembolso iniciado y cupo liberado`);
+    openMobileTab('reservations');
+  }
+
+  function renderMyReservations(screen) {
+    const items = reservations.map(r => {
+      const lot = lots.find(l => l.id === r.lotId);
+      const bClass = r.status === 'Confirmada' ? 'b-blue' : (r.status === 'En curso' ? 'b-green' : 'b-red');
+      return `<div class="lot-card" onclick="activeQrRes=reservations.find(x=>x.id==='${r.id}');mobileTab='explore';mobileStep='qr';renderMobile();">
+        <div class="lot-top">
+          <div>
+            <div class="lot-name">${lot.name}</div>
+            <div class="lot-sector">${r.id} · ${r.time} · Placa ${r.plate}</div>
+          </div>
+          <div class="lot-price">RD$${r.amount}</div>
+        </div>
+        <div class="lot-badges">
+          <span class="badge ${bClass}">${r.status}</span>
+          <span class="badge" style="background:#F1F5F9;color:#334155;">Ver Código QR →</span>
+        </div>
+      </div>`;
+    }).join('');
+
+    screen.innerHTML = `
+      <div class="sub-header"><div class="sub-title">Mis Reservaciones</div></div>
+      <div class="list-pad">${items}</div>
+    `;
+  }
+
+  function renderProfile(screen) {
+    screen.innerHTML = `
+      <div class="sub-header"><div class="sub-title">Perfil de Conductor</div></div>
+      <div class="detail-pad">
+        <div style="background:white;border:1px solid var(--border);border-radius:14px;padding:14px;display:flex;align-items:center;gap:12px;">
+          <div style="width:48px;height:48px;border-radius:50%;background:var(--navy);color:white;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;">JC</div>
+          <div>
+            <div style="font-weight:800;color:var(--navy);font-size:15px;">Jhon Carrasco</div>
+            <div style="font-size:12px;color:var(--muted);">jhon.carrasco@correo.do</div>
+            <div style="font-size:11.5px;color:var(--blue);font-weight:700;margin-top:2px;">Vehículo: Honda CR-V · Placa A948215</div>
+          </div>
+        </div>
+
+        <div style="background:${isPremium?'#F0FDF4':'#0F2A4A'};color:${isPremium?'#166534':'white'};border-radius:14px;padding:16px;border:1px solid ${isPremium?'#86EFAC':'#0F2A4A'};">
+          <div style="font-size:14px;font-weight:800;">${isPremium ? '✓ Plan ParkFinder Premium Activo' : 'Pásate a ParkFinder Premium'}</div>
+          <div style="font-size:12px;margin-top:5px;opacity:0.9;">Prioridad en horas pico (12 PM – 6 PM), sin anuncios, alertas de cupo y 5% de descuento en reservas por RD$250/mes.</div>
+          <button style="margin-top:12px;padding:9px 14px;border-radius:10px;border:none;font-weight:800;font-size:12.5px;cursor:pointer;background:${isPremium?'#16A34A':'#22C55E'};color:white;" onclick="isPremium=!isPremium;showToast(isPremium?'Plan Premium activado (5% descuento aplicado)':'Plan cambiado a Gratuito');renderMobile()">
+            ${isPremium ? 'Cambiar a Plan Gratuito' : 'Activar Premium · RD$250/mes'}
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  // ==================== B2B RENDER ====================
+  function initB2BSelector() {
+    const sel = document.getElementById('b2bLotSelector');
+    sel.innerHTML = lots.map(l => `<option value="${l.id}">${l.name} (${l.capacity} esp.)</option>`).join('');
+  }
+
+  function renderB2B() {
+    const sel = document.getElementById('b2bLotSelector');
+    if (!sel.value) initB2BSelector();
+    const lot = lots.find(l => l.id === sel.value) || lots[0];
+    const pct = Math.round((lot.occupied / lot.capacity) * 100);
+    const lotRes = reservations.filter(r => r.lotId === lot.id);
+    const dayRev = lotRes.filter(r => r.status !== 'Cancelada').reduce((a, b) => a + b.amount, 0) + 4200;
+
+    document.getElementById('b2bLotTitle').textContent = `${lot.name} — Panel de Monitoreo`;
+    document.getElementById('b2bKpis').innerHTML = `
+      <div class="kpi-card">
+        <div class="kpi-lbl">Ocupación en Tiempo Real</div>
+        <div class="kpi-val">${pct}%</div>
+        <div class="kpi-sub">${lot.occupied} ocupados · ${getFree(lot)} libres</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">Zona Reservada QR</div>
+        <div class="kpi-val">${lot.qrTotal - lot.qrFree} / ${lot.qrTotal}</div>
+        <div class="kpi-sub" style="color:var(--blue);">${lot.qrFree} cupos disponibles para app</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">Ingresos por Reservas (Hoy)</div>
+        <div class="kpi-val">RD$${dayRev.toLocaleString('es-DO')}</div>
+        <div class="kpi-sub">Comisión ParkFinder (10%): RD$${Math.round(dayRev*0.1).toLocaleString('es-DO')}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">Cámaras Edge (OpenCV/YOLO)</div>
+        <div class="kpi-val" style="color:var(--green);">Online</div>
+        <div class="kpi-sub">Precisión 98.2% · Latencia 1.8 s</div>
+      </div>
+    `;
+
+    const tbody = document.getElementById('b2bResTable');
+    tbody.innerHTML = lotRes.length ? lotRes.map(r => {
+      const bClass = r.status === 'Confirmada' ? 'b-blue' : (r.status === 'En curso' ? 'b-green' : (r.status === 'Completada' ? 'b-amber' : 'b-red'));
+      let actionBtn = '<span style="color:var(--muted);font-size:11.5px;">—</span>';
+      if (r.status === 'Confirmada') actionBtn = `<button class="qr-act-btn qr-in" onclick="b2bAction('${r.id}','En curso')">Escanear QR (Entrada)</button>`;
+      else if (r.status === 'En curso') actionBtn = `<button class="qr-act-btn qr-out" onclick="b2bAction('${r.id}','Completada')">Registrar Salida</button>`;
+      return `<tr>
+        <td><strong>${r.id}</strong></td>
+        <td>${r.user}<div style="font-size:11px;color:var(--muted);">Placa ${r.plate}</div></td>
+        <td>${r.time}</td>
+        <td><strong>RD$${r.amount}</strong></td>
+        <td><span class="badge ${bClass}">${r.status}</span></td>
+        <td>${actionBtn}</td>
+      </tr>`;
+    }).join('') : `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:18px;">Sin reservas activas en este establecimiento. Crea una desde la App Móvil.</td></tr>`;
+
+    const labels = ['8 AM', '10 AM', '12 PM', '2 PM', '4 PM', '6 PM', '8 PM'];
+    document.getElementById('b2bChart').innerHTML = lot.hours.map((v, idx) => `
+      <div class="bar-col">
+        <span class="bar-pct">${v}%</span>
+        <div class="bar-fill ${v>=85?'peak':''}" style="height:${v}%;"></div>
+        <span class="bar-lbl">${labels[idx]}</span>
+      </div>
+    `).join('');
+  }
+
+  function b2bAction(resId, nextStatus) {
+    const r = reservations.find(x => x.id === resId);
+    if (!r) return;
+    r.status = nextStatus;
+    if (nextStatus === 'Completada') {
+      const lot = lots.find(l => l.id === r.lotId);
+      if (lot) {
+        lot.qrFree = Math.min(lot.qrTotal, lot.qrFree + 1);
+        lot.occupied = Math.max(0, lot.occupied - 1);
+      }
+      showToast(`Check-out registrado para ${resId} · Cupo QR liberado en vivo`);
+    } else {
+      showToast(`QR ${resId} validado en garita · Acceso autorizado a Zona Reservada`);
+    }
+    renderB2B();
+  }
+
+  function simEdgeEvent(delta) {
+    const sel = document.getElementById('b2bLotSelector');
+    const lot = lots.find(l => l.id === sel.value) || lots[0];
+    lot.occupied = Math.max(0, Math.min(lot.capacity, lot.occupied + delta));
+    showToast(delta > 0 ? `Cámara Entrada detectó vehículo (+1 ocupación en ${lot.name})` : `Cámara Salida detectó vehículo (-1 ocupación en ${lot.name})`);
+    renderB2B();
+  }
+
+  initB2BSelector();
+  renderMobile();
+</script>
+</body>
+</html>
