@@ -7,6 +7,9 @@
   <strong>Plataforma Inteligente de Monitoreo y Reserva de Estacionamientos en Tiempo Real</strong><br />
   Distrito Nacional, Santo Domingo, República Dominicana
 </p>
+<p align="center">
+  <a href="https://darkedess.github.io/parkfinder/ParkFinder_Prototipo.html"><strong>Ver Prototipo Interactivo en Vivo (App Móvil + Portal B2B) →</strong></a>
+</p>
 
 ---
 
@@ -47,7 +50,7 @@ La solución conecta una **aplicación móvil para conductores (iOS/Android)** c
 
 ## Cómo Probar el Prototipo Interactivo
 
-1. Abre **[ParkFinder_Prototipo.html](./ParkFinder_Prototipo.html)** en Chrome, Edge o Firefox (no requiere servidor ni conexión a internet).
+1. Abre el **[Prototipo Interactivo en Vivo](https://darkedess.github.io/parkfinder/ParkFinder_Prototipo.html)** directamente desde el navegador (o descarga **[ParkFinder_Prototipo.html](./ParkFinder_Prototipo.html)** para abrirlo offline).
 2. En la vista **App Móvil (Conductores)**, selecciona un comercio del Polígono Central, elige horario, completa el pago en RD\$ y obtén tu **Código QR**.
 3. Cambia arriba a **Portal Web (Establecimientos)** para ver tu reserva aparecer en vivo, ejecutar el **Check-in QR** en garita y simular eventos de entrada/salida de las cámaras Edge.
 
